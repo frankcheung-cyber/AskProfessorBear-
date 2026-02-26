@@ -1,0 +1,2139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ask Professor Bear - TES AI Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+        
+        body {
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #f5576c 75%, #4facfe 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            transition: all 0.3s ease;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        body.dark-mode {
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 25%, #24243e 50%, #1a1a2e 75%, #16213e 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        
+        #app-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* iOS Liquid Glass Header */
+        .ios-header {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            height: 140px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .ios-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.1) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            z-index: 1;
+        }
+        
+        .header-logo {
+            height: 90px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+        }
+        
+        .header-title {
+            font-size: 42px;
+            font-weight: 900;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #ffffff 0%, #e0e7ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .settings-btn {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 14px;
+            padding: 10px 18px;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 1;
+        }
+        
+        .settings-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+        
+        /* Liquid Glass Sidebar */
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        
+        .dark-mode .sidebar {
+            background: rgba(0, 0, 0, 0.25);
+            border-right-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .sidebar h3 {
+            font-size: 13px;
+            font-weight: 800;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .dark-mode .sidebar h3 {
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .sidebar-section {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .sidebar label {
+            font-size: 12px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .dark-mode .sidebar label {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        /* Liquid Glass Select */
+        .ios-select {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 13px;
+            width: 100%;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=US-ASCII,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 5'><path fill='%23ffffff' d='M2 0L0 2h4zm0 5L0 3h4z'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 10px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .ios-select:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        
+        .ios-select option {
+            background: #4a5568;
+            color: white;
+        }
+        
+        /* Liquid Glass Info Boxes */
+        .info-box {
+            padding: 12px;
+            border-radius: 14px;
+            font-size: 11px;
+            line-height: 1.5;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .info-box.blue {
+            background: rgba(59, 130, 246, 0.25);
+            color: #dbeafe;
+        }
+        
+        .info-box.green {
+            background: rgba(34, 197, 94, 0.25);
+            color: #dcfce7;
+        }
+        
+        .info-box.purple {
+            background: rgba(168, 85, 247, 0.25);
+            color: #f3e8ff;
+        }
+        
+        .dark-mode .info-box.blue {
+            background: rgba(59, 130, 246, 0.2);
+        }
+        
+        .dark-mode .info-box.green {
+            background: rgba(34, 197, 94, 0.2);
+        }
+        
+        .info-box h4 {
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+        
+        /* User Info Display - Above Mascot */
+        .user-info-display {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 16px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        
+        .user-info-display .info-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            color: white;
+        }
+        
+        .user-info-display .info-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+        
+        .user-info-display .info-icon {
+            font-size: 14px;
+        }
+        
+        /* Mascot Area */
+        .mascot-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px;
+            margin-top: auto;
+        }
+        
+        .mascot-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .mascot-glow {
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        
+        .mascot-area img {
+            width: 160px;
+            height: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 8px 20px rgba(0,0,0,0.2));
+            z-index: 1;
+        }
+        
+        .mascot-area h1 {
+            font-size: 16px;
+            font-weight: 800;
+            color: white;
+            margin-top: 8px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .mascot-area p {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 2px;
+        }
+        
+        /* Liquid Glass Chat Window */
+        .chat-window {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px) saturate(180%);
+            min-width: 0;
+            margin: 12px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            overflow: hidden;
+        }
+        
+        .dark-mode .chat-window {
+            background: rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        #chat-history {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        /* Liquid Glass Bubbles */
+        .ios-bubble {
+            max-width: 85%;
+            padding: 14px 18px;
+            border-radius: 22px;
+            line-height: 1.5;
+            font-size: 15px;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .ios-bubble.user {
+            background: linear-gradient(135deg, rgba(0, 122, 255, 0.8) 0%, rgba(88, 86, 214, 0.8) 100%);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 6px;
+        }
+        
+        .ios-bubble.bot {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            align-self: flex-start;
+            border-bottom-left-radius: 6px;
+        }
+        
+        .dark-mode .ios-bubble.bot {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .ios-bubble .bear-name {
+            font-weight: 800;
+            font-size: 13px;
+            margin-bottom: 4px;
+            opacity: 0.95;
+            color: #fbbf24;
+        }
+        
+        .ios-bubble.user .bear-name {
+            color: rgba(255, 255, 255, 0.9);
+        }
+        
+        /* Follow-up Questions */
+        .follow-up-container {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .follow-up-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .follow-up-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .follow-up-btn {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 18px;
+            padding: 8px 14px;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .follow-up-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        /* Liquid Glass Input Area */
+        .input-area {
+            padding: 20px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .ios-textarea {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 28px;
+            padding: 18px 28px;
+            font-size: 16px;
+            outline: none;
+            min-height: 100px;
+            height: 100px;
+            resize: none;
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.5;
+            overflow-y: auto;
+            color: white;
+            transition: all 0.2s ease;
+        }
+        
+        .ios-textarea::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .ios-textarea:focus {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 12px;
+            flex-shrink: 0;
+            align-items: center;
+        }
+        
+        /* Liquid Glass Buttons */
+        .microphone-btn {
+            background: linear-gradient(135deg, #34C759 0%, #30B453 100%);
+            border: none;
+            border-radius: 50%;
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+            box-shadow: 0 4px 15px rgba(52, 199, 89, 0.4);
+        }
+        
+        .microphone-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(52, 199, 89, 0.5);
+        }
+        
+        .microphone-btn.listening {
+            background: linear-gradient(135deg, #FF3B30 0%, #D32F2F 100%);
+            animation: pulse 1.5s infinite;
+            box-shadow: 0 4px 15px rgba(255, 59, 48, 0.4);
+        }
+        
+        .microphone-btn:disabled {
+            background: rgba(142, 142, 147, 0.5);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .send-btn {
+            background: linear-gradient(135deg, #007AFF 0%, #5856D6 100%);
+            border: none;
+            border-radius: 50%;
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+            box-shadow: 0 4px 15px rgba(0, 122, 255, 0.4);
+        }
+        
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 122, 255, 0.5);
+        }
+        
+        .send-btn:disabled {
+            background: rgba(142, 142, 147, 0.5);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .read-aloud-btn {
+            background: rgba(168, 85, 247, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 10px;
+            padding: 6px 12px;
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        
+        .read-aloud-btn:hover {
+            background: rgba(168, 85, 247, 0.9);
+        }
+        
+        .read-aloud-btn.playing {
+            background: rgba(255, 59, 48, 0.8);
+        }
+        
+        .read-aloud-btn:disabled {
+            background: rgba(142, 142, 147, 0.4);
+            cursor: not-allowed;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.6); }
+            70% { box-shadow: 0 0 0 12px rgba(255, 59, 48, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+        }
+        
+        .speech-status {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(20px);
+            color: white;
+            padding: 24px 36px;
+            border-radius: 20px;
+            z-index: 1000;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            display: none;
+        }
+        
+        .speech-status.visible {
+            display: block;
+        }
+        
+        .speech-text {
+            font-size: 20px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .speech-language {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        /* Liquid Glass Settings Modal */
+        .settings-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+        }
+        
+        .settings-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(30px) saturate(180%);
+            border-radius: 24px;
+            width: 90%;
+            max-width: 420px;
+            max-height: 85vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .dark-mode .settings-content {
+            background: rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+        
+        .settings-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .settings-header h2 {
+            color: white;
+            font-weight: 800;
+        }
+        
+        .settings-body {
+            padding: 20px 24px;
+        }
+        
+        .settings-section {
+            margin-bottom: 24px;
+        }
+        
+        .settings-title {
+            font-size: 15px;
+            font-weight: 800;
+            margin-bottom: 14px;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .settings-item span {
+            font-weight: 600;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.2);
+            transition: .4s;
+            border-radius: 28px;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .toggle-slider {
+            background-color: #34C759;
+        }
+        
+        input:checked + .toggle-slider:before {
+            transform: translateX(22px);
+        }
+        
+        .text-size-controls {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .text-size-btn {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: white;
+            transition: all 0.2s ease;
+        }
+        
+        .text-size-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .text-size-btn.active {
+            background: #007AFF;
+            border-color: #007AFF;
+        }
+        
+        .action-button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 8px;
+        }
+        
+        .action-button.primary {
+            background: linear-gradient(135deg, #007AFF 0%, #5856D6 100%);
+            color: white;
+        }
+        
+        .action-button.danger {
+            background: linear-gradient(135deg, #FF3B30 0%, #D32F2F 100%);
+            color: white;
+        }
+        
+        .action-button.secondary {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .action-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        
+        /* Video Thumbnails - Liquid Glass */
+        .video-thumbnails {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .video-thumbnails h3 {
+            font-size: 13px;
+            font-weight: 800;
+            color: #fbbf24;
+            margin-bottom: 10px;
+        }
+        
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        
+        .video-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.3s ease;
+        }
+        
+        .video-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .video-thumb {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            background: rgba(0,0,0,0.2);
+        }
+        
+        .video-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .video-play-button {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        
+        .video-thumb:hover .video-play-button {
+            opacity: 1;
+        }
+        
+        .video-play-button svg {
+            width: 36px;
+            height: 36px;
+            color: white;
+        }
+        
+        .video-info {
+            padding: 10px;
+        }
+        
+        .video-title {
+            font-weight: 700;
+            color: white;
+            font-size: 11px;
+            margin-bottom: 4px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.3;
+        }
+        
+        .video-description {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.6);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.3;
+        }
+        
+        .video-link {
+            margin-top: 6px;
+            font-size: 10px;
+            color: #60a5fa;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .video-badge {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: rgba(220, 38, 38, 0.9);
+            color: white;
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 700;
+        }
+        
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+        
+        .text-size-small { font-size: 13px; }
+        .text-size-medium { font-size: 15px; }
+        .text-size-large { font-size: 17px; }
+        .text-size-xlarge { font-size: 19px; }
+        
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            
+            .header-logo {
+                height: 60px;
+            }
+            
+            .header-title {
+                font-size: 28px;
+            }
+            
+            .ios-header {
+                height: 100px;
+                padding: 12px 16px;
+            }
+            
+            .input-area {
+                padding: 14px 16px;
+            }
+            
+            .ios-textarea {
+                padding: 14px 20px;
+                font-size: 15px;
+                min-height: 80px;
+                height: 80px;
+            }
+            
+            .microphone-btn, .send-btn {
+                width: 48px;
+                height: 48px;
+            }
+            
+            .chat-window {
+                margin: 8px;
+                border-radius: 18px;
+            }
+        }
+        
+        /* Loading Animation */
+        .typing-indicator {
+            display: flex;
+            gap: 6px;
+            padding: 8px 0;
+        }
+        
+        .typing-dot {
+            width: 10px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+
+    <div id="app-container">
+        <!-- Liquid Glass Header with Professor Bear Title -->
+        <div class="ios-header">
+            <div class="header-content">
+                <img src="https://lh3.googleusercontent.com/d/1qbh04yVm5rObG-pQH5dZZgcGOA5BMdL0" 
+                     alt="TES Logo"
+                     class="header-logo"
+                     onerror="this.src='https://placehold.co/200x40/ffffff/007AFF?text=TES+Logo';"
+                >
+                <h1 class="header-title">Professor Bear</h1>
+            </div>
+            <button class="settings-btn" onclick="openSettings()">⚙️ Settings</button>
+        </div>
+
+        <div id="speechStatus" class="speech-status">
+            <div class="speech-text" id="speechText">Listening...</div>
+            <div class="speech-language" id="speechLanguage">Language: English</div>
+        </div>
+
+        <div class="main-content">
+            <!-- Liquid Glass Sidebar -->
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h3>🌐 Language</h3>
+                    <select id="language-select" class="ios-select" onchange="updateLanguage(this.value)">
+                        <option value="en">🇺🇸 English</option>
+                        <option value="fr">🇫🇷 Français</option>
+                        <option value="de">🇩🇪 Deutsch</option>
+                        <option value="zh">🇨🇳 中文</option>
+                    </select>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>🎂 Age</h3>
+                    <select id="age-select" class="ios-select" onchange="updateAge(this.value)">
+                        <option value="6">Age 6 (Grade 1)</option>
+                        <option value="7">Age 7 (Grade 2)</option>
+                        <option value="8" selected>Age 8 (Grade 3)</option>
+                        <option value="9">Age 9 (Grade 4)</option>
+                        <option value="10">Age 10 (Grade 5)</option>
+                        <option value="11">Age 11 (Grade 6)</option>
+                    </select>
+                </div>
+
+                <div class="info-box blue">
+                    <h4>🎤 Voice Input</h4>
+                    Click the microphone to ask questions using your voice!
+                </div>
+
+                <div class="info-box green">
+                    <h4>🔊 Read Aloud</h4>
+                    Click the speaker button to have answers read to you.
+                </div>
+                
+                <div class="info-box purple">
+                    <h4>❓ Follow-up Questions</h4>
+                    Tap suggested questions to learn more!
+                </div>
+
+                <!-- User Info Display Above Mascot -->
+                <div class="mascot-area">
+                    <div class="user-info-display">
+                        <div class="info-row">
+                            <div class="info-item">
+                                <span class="info-icon">🎂</span>
+                                <span id="display-age">Age 8</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-icon">🌐</span>
+                                <span id="display-language">English</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mascot-container">
+                        <div class="mascot-glow"></div>
+                        <img id="bear-mascot"
+                             src="https://lh3.googleusercontent.com/d/1nFlGgnOB95mzSotKGitqGIR9VyGrtDr7"
+                             alt="Professor Bear"
+                             onerror="this.src='https://placehold.co/180x200/f2f2f7/007AFF?text=🐻';"
+                        >
+                    </div>
+                    <h1>Professor Bear</h1>
+                    <p>Your AI Learning Buddy! 🐻</p>
+                </div>
+            </div>
+
+            <!-- Liquid Glass Chat Window -->
+            <div class="chat-window">
+                <div id="chat-history">
+                    <div class="ios-bubble bot">
+                        <div class="bear-name">🐻 Professor Bear</div>
+                        <div id="welcome-message">Initializing... Please wait for Professor Bear to load your settings.</div>
+                    </div>
+                </div>
+
+                <div class="input-area">
+                    <textarea id="chat-input" class="ios-textarea" placeholder="Ask Professor Bear a question..."
+                              onkeypress="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }"></textarea>
+                    
+                    <div class="button-group">
+                        <button id="microphone-button" class="microphone-btn" onclick="toggleSpeechRecognition()">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                            </svg>
+                        </button>
+                        
+                        <button id="send-button" class="send-btn" onclick="sendMessage()">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liquid Glass Settings Modal -->
+    <div id="settingsModal" class="settings-modal">
+        <div class="settings-content">
+            <div class="settings-header">
+                <h2 class="text-xl font-bold">⚙️ Settings</h2>
+                <button onclick="closeSettings()" class="text-2xl text-white hover:opacity-70">&times;</button>
+            </div>
+            <div class="settings-body">
+                <div class="settings-section">
+                    <h3 class="settings-title">🎨 Appearance</h3>
+                    
+                    <div class="settings-item">
+                        <span>🌙 Dark Mode</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="darkModeToggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="settings-item">
+                        <span>📏 Text Size</span>
+                        <div class="text-size-controls">
+                            <button class="text-size-btn" data-size="small">A</button>
+                            <button class="text-size-btn active" data-size="medium">A</button>
+                            <button class="text-size-btn" data-size="large">A</button>
+                            <button class="text-size-btn" data-size="xlarge">A</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="settings-title">🎤 Voice Input</h3>
+                    
+                    <div class="settings-item">
+                        <span>Enable Voice Input</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="voiceInputToggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="settings-item">
+                        <span>Auto-send after speech</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="autoSendToggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="settings-title">🔊 Read Aloud</h3>
+                    
+                    <div class="settings-item">
+                        <span>Enable Read Aloud</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="readAloudToggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="settings-item">
+                        <span>Auto-read new messages</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="autoReadToggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="settings-item">
+                        <span>Voice Speed</span>
+                        <select id="voiceSpeedSelect" class="ios-select" style="width: 120px;">
+                            <option value="0.8">🐢 Slow</option>
+                            <option value="1" selected>🚶 Normal</option>
+                            <option value="1.2">🏃 Fast</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="settings-title">🔔 Sound & Notifications</h3>
+                    
+                    <div class="settings-item">
+                        <span>Sound Effects</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="soundToggle" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="settings-title">💬 Chat Management</h3>
+                    
+                    <button class="action-button secondary" onclick="exportChatHistory()">
+                        📥 Export Chat History
+                    </button>
+                    
+                    <button class="action-button danger" onclick="clearChatHistory()">
+                        🗑️ Clear Chat History
+                    </button>
+                </div>
+                
+                <button class="action-button secondary" onclick="resetSettings()">
+                    🔄 Reset to Default Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.app;
+        window.db;
+        window.auth;
+        window.userId = 'guest';
+        window.selectedLanguage = 'en';
+        window.selectedAge = '8';
+        const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'default-tes-chatbot';
+        const FIREBASE_CONFIG = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const INITIAL_AUTH_TOKEN = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        async function initializeFirebase() {
+            if (!FIREBASE_CONFIG) {
+                console.error("Firebase config is not available.");
+                window.updateUserInfo();
+                window.updateWelcomeMessage();
+                return;
+            }
+
+            try {
+                window.app = initializeApp(FIREBASE_CONFIG);
+                window.db = getFirestore(window.app);
+                window.auth = getAuth(window.app);
+
+                onAuthStateChanged(window.auth, async (user) => {
+                    if (user) {
+                        window.userId = user.uid;
+                        console.log("Firebase Auth Ready. User ID:", window.userId);
+
+                        const settingsRef = doc(window.db, `artifacts/${APP_ID}/users/${window.userId}/settings`, 'chatbot_settings');
+                        const settingsSnap = await getDoc(settingsRef);
+
+                        if (settingsSnap.exists()) {
+                            const data = settingsSnap.data();
+                            const loadedAge = data.age && parseInt(data.age) >= 6 && parseInt(data.age) <= 11 ? data.age : '8';
+                            window.selectedLanguage = data.language || 'en';
+                            window.selectedAge = loadedAge;
+                        }
+                        
+                        document.getElementById('language-select').value = window.selectedLanguage;
+                        document.getElementById('age-select').value = window.selectedAge;
+                        
+                        window.updateUserInfo();
+                        window.updateWelcomeMessage();
+                    } else {
+                        console.warn("User signed out or anonymous. Using default settings.");
+                        window.updateUserInfo();
+                        window.updateWelcomeMessage();
+                    }
+                });
+
+                if (INITIAL_AUTH_TOKEN) {
+                    await signInWithCustomToken(window.auth, INITIAL_AUTH_TOKEN);
+                } else {
+                    await signInAnonymously(window.auth);
+                }
+
+            } catch (error) {
+                console.error("Firebase initialization failed:", error);
+                window.updateUserInfo();
+                window.updateWelcomeMessage();
+            }
+        }
+
+        window.getAgeDescription = (age) => {
+            const ageInt = parseInt(age, 10);
+            if (ageInt >= 6 && ageInt <= 7) return `Age ${ageInt} (K-G2 Style)`;
+            if (ageInt >= 8 && ageInt <= 11) return `Age ${ageInt} (G3-G5 Style)`;
+            return `Age ${ageInt} (Default Style)`;
+        }
+
+        window.logInteraction = async (query, response) => {
+            if (window.db && window.userId !== 'guest') {
+                try {
+                    const docRef = doc(window.db, `artifacts/${APP_ID}/users/${window.userId}/chat_logs`, Date.now().toString() + '-' + Math.random().toString(36).substring(2, 9));
+                    await setDoc(docRef, {
+                        timestamp: new Date(),
+                        language: window.selectedLanguage,
+                        age: window.selectedAge,
+                        query: query,
+                        response: response
+                    });
+                } catch (e) {
+                    console.error("Error logging interaction: ", e);
+                }
+            }
+        }
+
+        initializeFirebase();
+
+        window.updateLanguage = (newLang) => {
+            window.selectedLanguage = newLang;
+            updateUserInfo();
+            updateWelcomeMessage();
+            if (window.db && window.userId !== 'guest') {
+                const settingsRef = doc(window.db, `artifacts/${APP_ID}/users/${window.userId}/settings`, 'chatbot_settings');
+                setDoc(settingsRef, { language: newLang, age: window.selectedAge, last_update: new Date() }, { merge: true }).catch(e => console.error("Error saving language:", e));
+            }
+        };
+        
+        window.updateAge = (newAge) => {
+            window.selectedAge = newAge;
+            updateUserInfo();
+            if (window.db && window.userId !== 'guest') {
+                const settingsRef = doc(window.db, `artifacts/${APP_ID}/users/${window.userId}/settings`, 'chatbot_settings');
+                setDoc(settingsRef, { language: window.selectedLanguage, age: newAge, last_update: new Date() }, { merge: true }).catch(e => console.error("Error saving age:", e));
+            }
+        };
+
+        window.updateUserInfo = () => {
+            const languageMap = { 'en': 'English', 'fr': 'Français', 'de': 'Deutsch', 'zh': '中文' };
+            const langDisplay = languageMap[window.selectedLanguage] || 'English';
+            document.getElementById('display-language').textContent = langDisplay;
+            document.getElementById('display-age').textContent = `Age ${window.selectedAge}`;
+        };
+
+        window.updateWelcomeMessage = () => {
+            const messages = {
+                'en': 'Hello! I am Professor Bear. Ask me anything about your school subjects, history, science, or literature! 🐻📚',
+                'fr': 'Bonjour! Je suis le Professeur Ours. Demande-moi tout ce que tu veux sur tes matières scolaires, l\'histoire, la science ou la littérature! 🐻📚',
+                'de': 'Hallo! Ich bin Professor Bär. Frag mich alles über deine Schulfächer, Geschichte, Wissenschaft oder Literatur! 🐻📚',
+                'zh': '你好! 我是熊教授。你可以問我任何關於你的學校科目、歷史、科學或文學的問題！🐻📚' 
+            };
+            document.getElementById('welcome-message').textContent = messages[window.selectedLanguage] || messages['en'];
+        };
+    </script>
+
+    <script>
+        const settings = {
+            darkMode: false,
+            textSize: 'medium',
+            soundEffects: true,
+            autoScroll: true,
+            voiceInput: true,
+            autoSend: true,
+            readAloud: true,
+            autoRead: false,
+            voiceSpeed: 1
+        };
+
+        let recognition = null;
+        let isListening = false;
+        let speechTimeout = null;
+        let currentSpeech = null;
+        let isSpeaking = false;
+        let preferredVoices = {};
+
+        const speechRecognitionLanguages = {
+            'en': 'en-US',
+            'fr': 'fr-FR', 
+            'de': 'de-DE',
+            'zh': 'zh-CN'
+        };
+
+        const textToSpeechLanguages = {
+            'en': 'en-US',
+            'fr': 'fr-FR',
+            'de': 'de-DE', 
+            'zh': 'zh-CN'
+        };
+
+        const languageDisplayNames = {
+            'en': 'English',
+            'fr': 'French',
+            'de': 'German', 
+            'zh': 'Mandarin Chinese'
+        };
+
+        // Initialize preferred voices for natural TTS
+        function initializePreferredVoices() {
+            const voices = speechSynthesis.getVoices();
+            
+            // Find the best natural-sounding voices for each language
+            preferredVoices = {
+                'en': voices.find(v => v.name.includes('Samantha') || v.name.includes('Google US English') || v.name.includes('Microsoft Zira')) || 
+                      voices.find(v => v.lang === 'en-US' && v.name.includes('Female')) ||
+                      voices.find(v => v.lang === 'en-US'),
+                'fr': voices.find(v => v.name.includes('Audrey') || v.name.includes('Google Français')) || 
+                      voices.find(v => v.lang === 'fr-FR'),
+                'de': voices.find(v => v.name.includes('Anna') || v.name.includes('Google Deutsch')) || 
+                      voices.find(v => v.lang === 'de-DE'),
+                'zh': voices.find(v => v.name.includes('Ting-Ting') || v.name.includes('Google 中文')) || 
+                      voices.find(v => v.lang === 'zh-CN' || v.lang === 'zh-TW')
+            };
+        }
+
+        const YOUTUBE_API_KEY = "AIzaSyDic7COGfMVtvImfCX80uFDaRW16Ku6YYo";
+        
+        async function searchYouTubeVideos(query, maxResults = 3) {
+            const searchQuery = `${query} educational for kids children`;
+            const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=${maxResults}&q=${encodeURIComponent(searchQuery)}&key=${YOUTUBE_API_KEY}&safeSearch=strict`;
+            
+            try {
+                const response = await fetch(searchUrl);
+                if (!response.ok) {
+                    console.error("YouTube search API error:", response.status);
+                    return [];
+                }
+                
+                const data = await response.json();
+                
+                if (data.items && data.items.length > 0) {
+                    const videoIds = data.items.map(item => item.id.videoId).join(',');
+                    const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=status&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+                    
+                    const detailsResponse = await fetch(detailsUrl);
+                    const detailsData = await detailsResponse.json();
+                    
+                    const validVideoIds = new Set();
+                    if (detailsData.items) {
+                        detailsData.items.forEach(item => {
+                            if (item.status.privacyStatus === 'public' && item.status.embeddable) {
+                                validVideoIds.add(item.id);
+                            }
+                        });
+                    }
+                    
+                    return data.items
+                        .filter(item => validVideoIds.has(item.id.videoId))
+                        .slice(0, maxResults)
+                        .map(item => ({
+                            title: item.snippet.title,
+                            videoId: item.id.videoId,
+                            description: item.snippet.description ? item.snippet.description.substring(0, 80) + "..." : "Educational video for kids"
+                        }));
+                }
+                return [];
+            } catch (error) {
+                console.error("YouTube search error:", error);
+                return [];
+            }
+        }
+        
+        function initializeSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                console.warn('Speech recognition not supported');
+                document.getElementById('microphone-button').disabled = true;
+                return false;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = function() {
+                isListening = true;
+                document.getElementById('microphone-button').classList.add('listening');
+                showSpeechStatus('Listening...', languageDisplayNames[window.selectedLanguage]);
+            };
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[event.results.length - 1][0].transcript;
+                document.getElementById('speechText').textContent = transcript;
+                document.getElementById('chat-input').value = transcript;
+
+                if (speechTimeout) clearTimeout(speechTimeout);
+
+                if (event.results[event.results.length - 1].isFinal && settings.autoSend) {
+                    speechTimeout = setTimeout(() => {
+                        stopSpeechRecognition();
+                        sendMessage();
+                    }, 1000);
+                }
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                if (event.error === 'not-allowed') {
+                    alert('Microphone access denied.');
+                }
+                stopSpeechRecognition();
+            };
+
+            recognition.onend = function() {
+                stopSpeechRecognition();
+            };
+
+            return true;
+        }
+
+        function initializeTextToSpeech() {
+            if (!('speechSynthesis' in window)) {
+                console.warn('Text-to-speech not supported');
+                return false;
+            }
+            
+            // Load voices when they're available
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = initializePreferredVoices;
+            }
+            initializePreferredVoices();
+            
+            return true;
+        }
+
+        function speakText(text, messageId = null) {
+            if (!settings.readAloud) return;
+            stopSpeaking();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            const langCode = textToSpeechLanguages[window.selectedLanguage];
+            if (langCode) utterance.lang = langCode;
+            
+            // Use preferred natural voice if available
+            const preferredVoice = preferredVoices[window.selectedLanguage];
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+            
+            // Adjust for more natural speech
+            utterance.rate = settings.voiceSpeed * 0.95; // Slightly slower for clarity
+            utterance.pitch = 1.05; // Slightly higher pitch for friendliness
+            utterance.volume = 1;
+            
+            if (messageId) {
+                const button = document.querySelector(`[data-message-id="${messageId}"]`);
+                if (button) {
+                    button.classList.add('playing');
+                    button.innerHTML = '⏹ Stop';
+                }
+            }
+            
+            utterance.onstart = function() {
+                isSpeaking = true;
+            };
+            
+            utterance.onend = function() {
+                isSpeaking = false;
+                if (messageId) {
+                    const button = document.querySelector(`[data-message-id="${messageId}"]`);
+                    if (button) {
+                        button.classList.remove('playing');
+                        button.innerHTML = '🔊 Read';
+                    }
+                }
+            };
+            
+            utterance.onerror = function() {
+                isSpeaking = false;
+                if (messageId) {
+                    const button = document.querySelector(`[data-message-id="${messageId}"]`);
+                    if (button) {
+                        button.classList.remove('playing');
+                        button.innerHTML = '🔊 Read';
+                    }
+                }
+            };
+            
+            currentSpeech = utterance;
+            speechSynthesis.speak(utterance);
+        }
+
+        function stopSpeaking() {
+            if (isSpeaking) {
+                speechSynthesis.cancel();
+                isSpeaking = false;
+                document.querySelectorAll('.read-aloud-btn.playing').forEach(button => {
+                    button.classList.remove('playing');
+                    button.innerHTML = '🔊 Read';
+                });
+            }
+        }
+
+        function toggleReadAloud(messageId) {
+            const button = document.querySelector(`[data-message-id="${messageId}"]`);
+            const messageElement = document.getElementById(messageId);
+            
+            if (!messageElement) return;
+            
+            if (isSpeaking && currentSpeech) {
+                stopSpeaking();
+            } else {
+                let text = messageElement.textContent || messageElement.innerText;
+                text = text.replace(/^Professor Bear:\s*/, '');
+                text = text.replace(/🐻\s*/, '');
+                const videoIndex = text.indexOf('📺 Related Videos');
+                if (videoIndex !== -1) {
+                    text = text.substring(0, videoIndex).trim();
+                }
+                // Remove follow-up questions from TTS
+                const followUpIndex = text.indexOf('❓ Want to learn more');
+                if (followUpIndex !== -1) {
+                    text = text.substring(0, followUpIndex).trim();
+                }
+                speakText(text, messageId);
+            }
+        }
+
+        function toggleSpeechRecognition() {
+            if (!settings.voiceInput) {
+                alert('Voice input is disabled in settings.');
+                return;
+            }
+            isListening ? stopSpeechRecognition() : startSpeechRecognition();
+        }
+
+        function startSpeechRecognition() {
+            if (!recognition && !initializeSpeechRecognition()) return;
+
+            const languageCode = speechRecognitionLanguages[window.selectedLanguage];
+            if (!languageCode) return;
+
+            recognition.lang = languageCode;
+            try {
+                recognition.start();
+            } catch (error) {
+                console.error('Error starting speech recognition:', error);
+            }
+        }
+
+        function stopSpeechRecognition() {
+            if (recognition && isListening) {
+                try {
+                    recognition.stop();
+                } catch (error) {
+                    console.error('Error stopping speech recognition:', error);
+                }
+            }
+            isListening = false;
+            document.getElementById('microphone-button').classList.remove('listening');
+            hideSpeechStatus();
+            if (speechTimeout) {
+                clearTimeout(speechTimeout);
+                speechTimeout = null;
+            }
+        }
+
+        function showSpeechStatus(text, language) {
+            const statusElement = document.getElementById('speechStatus');
+            document.getElementById('speechText').textContent = text;
+            document.getElementById('speechLanguage').textContent = `Language: ${language}`;
+            statusElement.classList.add('visible');
+        }
+
+        function hideSpeechStatus() {
+            document.getElementById('speechStatus').classList.remove('visible');
+        }
+
+        function loadSettings() {
+            const savedSettings = localStorage.getItem('professorBearSettings');
+            if (savedSettings) {
+                Object.assign(settings, JSON.parse(savedSettings));
+            }
+            applySettings();
+        }
+
+        function saveSettings() {
+            localStorage.setItem('professorBearSettings', JSON.stringify(settings));
+        }
+
+        function applySettings() {
+            if (settings.darkMode) {
+                document.body.classList.add('dark-mode');
+                document.getElementById('darkModeToggle').checked = true;
+            } else {
+                document.body.classList.remove('dark-mode');
+                document.getElementById('darkModeToggle').checked = false;
+            }
+
+            document.body.classList.remove('text-size-small', 'text-size-medium', 'text-size-large', 'text-size-xlarge');
+            document.body.classList.add(`text-size-${settings.textSize}`);
+            
+            document.querySelectorAll('.text-size-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.size === settings.textSize) {
+                    btn.classList.add('active');
+                }
+            });
+
+            document.getElementById('voiceInputToggle').checked = settings.voiceInput;
+            document.getElementById('autoSendToggle').checked = settings.autoSend;
+            document.getElementById('readAloudToggle').checked = settings.readAloud;
+            document.getElementById('autoReadToggle').checked = settings.autoRead;
+            document.getElementById('voiceSpeedSelect').value = settings.voiceSpeed;
+            document.getElementById('soundToggle').checked = settings.soundEffects;
+            document.getElementById('autoScrollToggle').checked = settings.autoScroll;
+
+            document.getElementById('microphone-button').disabled = !settings.voiceInput;
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').style.display = 'block';
+            loadSettings();
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').style.display = 'none';
+            saveSettings();
+        }
+
+        document.getElementById('darkModeToggle').addEventListener('change', function(e) {
+            settings.darkMode = e.target.checked;
+            applySettings();
+        });
+
+        document.getElementById('voiceInputToggle').addEventListener('change', function(e) {
+            settings.voiceInput = e.target.checked;
+            document.getElementById('microphone-button').disabled = !settings.voiceInput;
+            applySettings();
+        });
+
+        document.getElementById('autoSendToggle').addEventListener('change', function(e) {
+            settings.autoSend = e.target.checked;
+            applySettings();
+        });
+
+        document.getElementById('readAloudToggle').addEventListener('change', function(e) {
+            settings.readAloud = e.target.checked;
+            applySettings();
+        });
+
+        document.getElementById('autoReadToggle').addEventListener('change', function(e) {
+            settings.autoRead = e.target.checked;
+            applySettings();
+        });
+
+        document.getElementById('voiceSpeedSelect').addEventListener('change', function(e) {
+            settings.voiceSpeed = parseFloat(e.target.value);
+            applySettings();
+        });
+
+        document.querySelectorAll('.text-size-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                settings.textSize = this.dataset.size;
+                applySettings();
+            });
+        });
+
+        document.getElementById('soundToggle').addEventListener('change', function(e) {
+            settings.soundEffects = e.target.checked;
+        });
+
+        document.getElementById('autoScrollToggle').addEventListener('change', function(e) {
+            settings.autoScroll = e.target.checked;
+        });
+
+        function clearChatHistory() {
+            if (confirm('Clear all chat history?')) {
+                const chatHistory = document.getElementById('chat-history');
+                const welcomeMessage = chatHistory.querySelector('.ios-bubble.bot');
+                chatHistory.innerHTML = '';
+                if (welcomeMessage) {
+                    chatHistory.appendChild(welcomeMessage);
+                }
+            }
+        }
+
+        function exportChatHistory() {
+            const chatHistory = document.getElementById('chat-history');
+            const messages = chatHistory.querySelectorAll('.ios-bubble');
+            let exportText = '🐻 Professor Bear Chat History\n\n';
+            
+            messages.forEach(bubble => {
+                const isUser = bubble.classList.contains('user');
+                const sender = isUser ? 'You' : 'Professor Bear';
+                const text = bubble.textContent || '';
+                exportText += `${sender}: ${text}\n\n`;
+            });
+            
+            const blob = new Blob([exportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `professor-bear-chat-${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function resetSettings() {
+            if (confirm('Reset all settings to default?')) {
+                Object.assign(settings, {
+                    darkMode: false,
+                    textSize: 'medium',
+                    soundEffects: true,
+                    autoScroll: true,
+                    voiceInput: true,
+                    autoSend: true,
+                    readAloud: true,
+                    autoRead: false,
+                    voiceSpeed: 1
+                });
+                applySettings();
+                saveSettings();
+            }
+        }
+
+        window.addEventListener('click', function(e) {
+            const modal = document.getElementById('settingsModal');
+            if (e.target === modal) {
+                closeSettings();
+            }
+        });
+
+        document.getElementById('language-select').addEventListener('change', function() {
+            if (isListening) {
+                stopSpeechRecognition();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', function() {
+            loadSettings();
+            initializeSpeechRecognition();
+            initializeTextToSpeech();
+        });
+    </script>
+
+    <script>
+        const chatHistory = document.getElementById('chat-history');
+        const chatInput = document.getElementById('chat-input');
+        const sendButton = document.getElementById('send-button');
+
+        const LANGUAGE_SYSTEM_MAP = {
+            'en': 'English', 'fr': 'French', 'de': 'German', 'zh': 'Chinese (Traditional)'
+        };
+
+        const AGE_SYSTEM_MAP = {
+            '6': '6 years old (Grade 1/Early Primary). Use extremely simple, short sentences, and relate concepts to toys, friends, or games. Use vocabulary a 6-year-old would know. Keep answers very brief.',
+            '7': '7 years old (Grade 2/Early Primary). Use very simple, short sentences, and relate concepts to friends, games, or simple animals. Use vocabulary a 7-year-old would know.',
+            '8': '8 years old (Grade 3). Use clear, easy-to-understand explanations with simple examples. Avoid complex jargon and keep paragraphs short.',
+            '9': '9 years old (Grade 4). Use clear, easy-to-understand explanations with slightly more detail and examples. Avoid complex jargon.',
+            '10': '10 years old (Grade 5). Provide comprehensive but concise explanations. Introduce slightly more detailed vocabulary.',
+            '11': '11 years old (Grade 6). Provide detailed, but clear educational explanations suitable for a pre-middle school student. Focus on accuracy and comprehensive coverage.'
+        };
+
+        // Generate follow-up questions based on the topic
+        async function generateFollowUpQuestions(topic, currentLanguage) {
+            const followUpPrompts = {
+                'en': [
+                    "Tell me more about this!",
+                    "Why is this important?",
+                    "Can you give me an example?",
+                    "How does this work?",
+                    "What happens if...?"
+                ],
+                'fr': [
+                    "Dis-m'en plus!",
+                    "Pourquoi est-ce important?",
+                    "Peux-tu me donner un exemple?",
+                    "Comment ça marche?",
+                    "Que se passe-t-il si...?"
+                ],
+                'de': [
+                    "Erzähl mir mehr darüber!",
+                    "Warum ist das wichtig?",
+                    "Kannst du mir ein Beispiel geben?",
+                    "Wie funktioniert das?",
+                    "Was passiert, wenn...?"
+                ],
+                'zh': [
+                    "告訴我更多!",
+                    "為什麼這很重要?",
+                    "你能給我一個例子嗎?",
+                    "這是如何運作的?",
+                    "如果...會怎樣?"
+                ]
+            };
+            
+            return followUpPrompts[currentLanguage] || followUpPrompts['en'];
+        }
+
+        const addMessageToChat = async (text, sender, videos = [], followUpQuestions = []) => {
+            const messageElement = document.createElement('div');
+            messageElement.className = `ios-bubble ${sender === 'user' ? 'user' : 'bot'}`;
+
+            if (sender !== 'user') {
+                const bearName = document.createElement('div');
+                bearName.className = 'bear-name';
+                bearName.textContent = '🐻 Professor Bear';
+                messageElement.appendChild(bearName);
+            }
+
+            const content = document.createElement('div');
+            content.innerHTML = text;
+            messageElement.appendChild(content);
+
+            // Add follow-up questions
+            if (followUpQuestions && followUpQuestions.length > 0 && sender !== 'user') {
+                const followUpContainer = document.createElement('div');
+                followUpContainer.className = 'follow-up-container';
+                
+                const followUpTitle = document.createElement('div');
+                followUpTitle.className = 'follow-up-title';
+                followUpTitle.textContent = '❓ Want to learn more?';
+                followUpContainer.appendChild(followUpTitle);
+                
+                const followUpButtons = document.createElement('div');
+                followUpButtons.className = 'follow-up-buttons';
+                
+                followUpQuestions.forEach(question => {
+                    const btn = document.createElement('button');
+                    btn.className = 'follow-up-btn';
+                    btn.textContent = question;
+                    btn.onclick = () => {
+                        chatInput.value = question;
+                        sendMessage();
+                    };
+                    followUpButtons.appendChild(btn);
+                });
+                
+                followUpContainer.appendChild(followUpButtons);
+                messageElement.appendChild(followUpContainer);
+            }
+
+            // Add video thumbnails
+            if (videos && videos.length > 0) {
+                const videoSection = document.createElement('div');
+                videoSection.className = 'video-thumbnails';
+                
+                const sectionTitle = document.createElement('h3');
+                sectionTitle.textContent = '📺 Related Videos';
+                videoSection.appendChild(sectionTitle);
+                
+                const videoGrid = document.createElement('div');
+                videoGrid.className = 'video-grid';
+                
+                videos.forEach(video => {
+                    const thumbnailUrl = `https://img.youtube.com/vi/${video.videoId}/mqdefault.jpg`;
+                    const youtubeUrl = `https://www.youtube.com/watch?v=${video.videoId}`;
+                    
+                    const videoCard = document.createElement('div');
+                    videoCard.className = 'video-card';
+                    videoCard.innerHTML = `
+                        <div class="video-thumb">
+                            <img src="${thumbnailUrl}" alt="${video.title}" loading="lazy">
+                            <a href="${youtubeUrl}" target="_blank" rel="noopener noreferrer" class="video-play-button">
+                                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            </a>
+                            <div class="video-badge">▶</div>
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">${video.title}</div>
+                            <div class="video-description">${video.description}</div>
+                            <a href="${youtubeUrl}" target="_blank" rel="noopener noreferrer" class="video-link">Watch →</a>
+                        </div>
+                    `;
+                    videoGrid.appendChild(videoCard);
+                });
+                
+                videoSection.appendChild(videoGrid);
+                messageElement.appendChild(videoSection);
+            }
+
+            // Add read aloud button for bot messages
+            if (sender !== 'user') {
+                const messageId = 'msg-' + Date.now();
+                messageElement.id = messageId;
+                
+                const readAloudButton = document.createElement('button');
+                readAloudButton.className = 'read-aloud-btn';
+                readAloudButton.setAttribute('data-message-id', messageId);
+                readAloudButton.innerHTML = '🔊 Read';
+                readAloudButton.onclick = () => toggleReadAloud(messageId);
+                
+                if (!settings.readAloud) {
+                    readAloudButton.disabled = true;
+                    readAloudButton.title = 'Read aloud disabled';
+                }
+                
+                messageElement.appendChild(readAloudButton);
+                
+                // Auto-read if enabled
+                if (settings.autoRead && settings.readAloud) {
+                    setTimeout(() => toggleReadAloud(messageId), 500);
+                }
+            }
+
+            chatHistory.appendChild(messageElement);
+            
+            if (settings.autoScroll) {
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            }
+        };
+
+        async function sendMessage() {
+            const query = chatInput.value.trim();
+            if (query === "") return;
+
+            await addMessageToChat(query, 'user');
+            chatInput.value = '';
+            sendButton.disabled = true;
+
+            // Add typing indicator
+            const loadingElement = document.createElement('div');
+            loadingElement.className = 'ios-bubble bot';
+            loadingElement.id = 'loading-indicator';
+            loadingElement.innerHTML = `
+                <div class="bear-name">🐻 Professor Bear</div>
+                <div class="typing-indicator">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+            chatHistory.appendChild(loadingElement);
+            
+            if (settings.autoScroll) {
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+            }
+
+            try {
+                const responseText = await generateContent(query);
+                document.getElementById('loading-indicator')?.remove();
+
+                const videos = await searchYouTubeVideos(query, 3);
+                
+                // Generate follow-up questions
+                const followUpQuestions = await generateFollowUpQuestions(query, window.selectedLanguage);
+                
+                await addMessageToChat(responseText, 'professor', videos, followUpQuestions);
+                window.logInteraction(query, responseText);
+            } catch (error) {
+                console.error("Error:", error);
+                document.getElementById('loading-indicator')?.remove();
+                await addMessageToChat("I am sorry, something went wrong. Please try again. 🐻", 'professor');
+            } finally {
+                sendButton.disabled = false;
+            }
+        }
+
+        async function generateContent(userQuery) {
+            const langName = LANGUAGE_SYSTEM_MAP[window.selectedLanguage] || 'English';
+            const ageInstruction = AGE_SYSTEM_MAP[window.selectedAge] || AGE_SYSTEM_MAP['8'];
+
+            const systemPrompt = `
+                You are 'Professor Bear', an AI tutor for primary school students at the Taipei European School (TES).
+                Your persona is warm, friendly, encouraging, and knowledgeable.
+                All your responses MUST be delivered in ${langName}.
+                Your answers MUST be tailored for a student aged: ${ageInstruction}.
+                You MUST provide accurate, educational information on school subjects (Science, Math, History, Literature).
+                You MUST decline any requests that are inappropriate, non-educational, or outside of a closed-system school environment.
+                Keep the tone extremely positive and supportive.
+                Keep answers concise and engaging.
+                
+                IMPORTANT FORMATTING RULES:
+                1. NEVER use asterisks (*) or double asterisks (**) for emphasis or bolding. 
+                2. To emphasize words or make them bold, ONLY use HTML <strong> tags.
+                3. This is critical for Text-to-Speech compatibility.
+                
+                Do NOT include any video recommendations in your response. Videos will be added separately.
+            `;
+
+            const apiKey = "AIzaSyBgc11fOEn4PxuuST0Ja86GrK6Cyki33O8";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite-preview-09-2025:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                tools: [{ "google_search": {} }],
+            };
+
+            const maxRetries = 3;
+            let delay = 1000;
+
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429 && i < maxRetries - 1) {
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        throw new Error(`API call failed with status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (text) {
+                        return text;
+                    } else {
+                        throw new Error("Received an empty or malformed response from the LLM.");
+                    }
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        throw error;
+                    }
+                }
+            }
+            return "An unexpected error occurred.";
+        }
+    </script>
+</body>
+</html>
